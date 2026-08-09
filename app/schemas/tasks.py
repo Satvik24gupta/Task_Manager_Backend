@@ -10,7 +10,7 @@ class TaskCreate(BaseModel):
 class TaskResponse(BaseModel):
     id: int
     title: str
-    desc: str
+    desc: Optional[str] = None
     status: bool
     user_id: int
 
