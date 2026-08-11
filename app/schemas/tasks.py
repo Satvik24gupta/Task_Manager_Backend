@@ -5,7 +5,7 @@ class TaskCreate(BaseModel):
     title: str
     desc: Optional[str] = None
     status: bool = False
-    user_id : int # this will be reomved after authentication part is done. Then user_id will be fetched from the current_user
+    # user_id : int # this will be reomved after authentication part is done. Then user_id will be fetched from the current_user
 
 class TaskResponse(BaseModel):
     id: int

@@ -1,6 +1,7 @@
 from fastapi.responses import JSONResponse
+from typing import Any
 
-def success_response(message: str,data: None,status_code: int):
+def success_response(message: str,data: Any ,status_code: int):
     return JSONResponse(
         status_code=status_code,
         content={
@@ -11,7 +12,7 @@ def success_response(message: str,data: None,status_code: int):
         }
     )
 
-def error_response(message: str,data: None ,status_code: int, err = None):
+def error_response(message: str,data: Any | list[Any] ,status_code: int, err = None):
     resp_body = {
         "success":False,
         "message":message,

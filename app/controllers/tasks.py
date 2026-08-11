@@ -1,15 +1,16 @@
 from sqlalchemy.orm import Session
 from app.schemas.tasks import TaskCreate, TaskResponse
 from app.models.tasks import Task
+from app.models.users import User
 from app.response import success_response, error_response
 
-def createTaskController(db:Session, task:TaskCreate):
+def createTaskController(db:Session, task:TaskCreate, current_user : User):
     try:
         new_task = Task(
             title = task.title,
             desc = task.desc,
             status = task.status,
-            user_id = task.user_id
+            user_id = current_user.id
         )
 
         db.add(new_task)
@@ -26,9 +27,9 @@ def createTaskController(db:Session, task:TaskCreate):
             err = str(e)
         )
 
-def getAllTasksController(db: Session):
+def getAllTasksController(db: Session, current_user : User):
     try:
-        all_tasks = db.query(Task).order_by(Task.id.desc()).all()
+        all_tasks = db.query(Task).filter(Task.user == current_user).order_by(Task.id.desc()).all()
 
         task_response = [
             TaskResponse.model_validate(task).model_dump()
@@ -44,7 +45,7 @@ def getAllTasksController(db: Session):
             err = str(e)
         )
 
-def getTaskByIdController(db: Session, id:int):
+def getTaskByIdController(db: Session, id:int, current_user : User):
     try:
         task = db.query(Task).filter(Task.id == id).first()
         if not task:
@@ -54,6 +55,12 @@ def getTaskByIdController(db: Session, id:int):
                 status_code= 404
             )
 
+        if task.user != current_user:
+            return error_response(
+                message="You are not a authorized person to perform this task",
+                data={},
+                status_code= 403
+            )
         task_response = TaskResponse.model_validate(task)
 
         return success_response(
@@ -68,7 +75,7 @@ def getTaskByIdController(db: Session, id:int):
         )
 
 
-def updateTaskController(db: Session, updated_task: TaskCreate, id:int):
+def updateTaskController(db: Session, updated_task: TaskCreate, id:int, current_user : User):
     try:
         task = db.query(Task).filter(Task.id == id).first()
         if not task:
@@ -77,9 +84,18 @@ def updateTaskController(db: Session, updated_task: TaskCreate, id:int):
                 data={},
                 status_code= 404
             )
+        if task.user != current_user:
+            return error_response(
+                message="You are not a authorized person to perform this task",
+                data={},
+                status_code= 403
+            )
         task.title = updated_task.title
-        task.desc = updated_task.desc
+        # task.desc = updated_task.desc
         task.status = updated_task.status
+        updated_data = updated_task.model_dump(exclude_unset=True)
+        if "desc" in updated_data:
+            task.desc = updated_task.desc
 
         db.commit()
         db.refresh(task)
@@ -97,7 +113,7 @@ def updateTaskController(db: Session, updated_task: TaskCreate, id:int):
             err = str(e)
         )
 
-def deleteTaskController(db: Session, id):
+def deleteTaskController(db: Session, id, current_user: User):
     try:
         task = db.query(Task).filter(Task.id == id).first()
         if not task:
@@ -111,6 +127,12 @@ def deleteTaskController(db: Session, id):
                 message="Task not found",
                 data={},
                 status_code= 404
+            )
+        if task.user != current_user:
+            return error_response(
+                message="You are not a authorized person to perform this task",
+                data={},
+                status_code= 403
             )
         task_response = TaskResponse.model_validate(task)
         db.delete(task)
